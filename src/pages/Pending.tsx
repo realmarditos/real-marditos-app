@@ -21,7 +21,7 @@ export default function Pending() {
     <div className="app">
       <main className="screen no-tabs" style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
         {player && (
-          <img src={avatarUri(player.avatar, player.name)} alt="" style={{ width: 120, height: 120, borderRadius: 20, background: 'var(--brand-blue-bright)' }} />
+          <img src={avatarUri(player.avatar, player.name)} alt="" className="av-frame" style={{ width: 120, height: 120, borderRadius: 20, background: 'var(--avatar-bg)' }} />
         )}
         <div className="stack" style={{ gap: 6, alignItems: 'center' }}>
           <p className="eyebrow gold" style={{ margin: 0 }}>Quase lá, {player?.name}</p>

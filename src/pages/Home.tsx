@@ -10,7 +10,7 @@ import { timeLeft } from './Vote'
 import { EventsHome, BirthdaysHome } from '../components/Events'
 import { wrappedAvailable } from './Wrapped'
 import { IS_DEMO } from '../lib/supabase'
-import { Avatar, Icon, formatDate, hhmm, todayISO, useToast } from '../components/ui'
+import { Avatar, Icon, TeamLineup, formatDate, hhmm, todayISO, useToast } from '../components/ui'
 import { IMG } from '../lib/assets'
 
 type AttWithPlayer = Attendance & { players: Pick<Player, 'id' | 'name' | 'avatar' | 'is_goalkeeper'> }
@@ -102,7 +102,7 @@ export default function Home() {
           <img src={IMG.logo} alt="Real Marditos FC" style={{ height: 46, width: "auto" }} />
           <div>
             <p className="caption muted" style={{ margin: 0 }}>{hello},</p>
-            <p style={{ margin: 0, fontWeight: 600 }}>{player?.name}</p>
+            <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 22, lineHeight: '24px', textTransform: 'uppercase' }}>{player?.name}</p>
           </div>
         </div>
         {isAdminRole(player?.role) && (
@@ -198,7 +198,7 @@ export default function Home() {
 
       {(wrappedAvailable() || IS_DEMO) && (
         <Link to="/retrospectiva" className="card lg stripes row" style={{ gap: 14, textDecoration: 'none', color: 'var(--brand-navy)', background: 'var(--gold)' }}>
-          <img src={IMG.coroa} alt="" style={{ width: 44 }} />
+          <img src={IMG.coroaAzul} alt="" style={{ width: 44 }} />
           <span style={{ flex: 1 }}>
             <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, textTransform: 'uppercase' }}>Sua retrospectiva chegou</span>
             <span className="small">Seus números do ano no Real Marditos{IS_DEMO && !wrappedAvailable() ? '. Na demo fica liberada; no app, abre em dezembro.' : ''}</span>
@@ -259,7 +259,7 @@ export default function Home() {
                 {lastWinner ? <>{TEAM_LABEL[lastWinner]} <span style={{ color: 'var(--success)' }}>venceu</span></> : 'Empate'}
               </p>
             </div>
-            <p className="stat" style={{ margin: 0 }}>{last.score_preto} <span className="muted" style={{ fontSize: 20 }}>×</span> {last.score_branco}</p>
+            <p className="stat" style={{ margin: 0 }}>{last.score_preto} <span className="muted" style={{ fontFamily: 'var(--font-support)', fontWeight: 500, fontSize: 22 }}>×</span> {last.score_branco}</p>
           </div>
           {winners.length > 0 && (
             <Link to={`/votar/${last.id}`} className="card row" style={{ gap: 12, textDecoration: 'none', color: 'var(--ink)' }}>
@@ -292,18 +292,10 @@ function TeamsPosted({ att, myId }: { att: AttWithPlayer[]; myId?: string }) {
         Times postados.{' '}
         {mine?.team ? <>Você joga no <strong>{TEAM_LABEL[mine.team]}</strong>.</> : 'A lista está fechada.'}
       </p>
-      <div className="grid2">
-        {(['preto', 'branco'] as const).map((t) => (
-          <div key={t} style={{ background: t === 'branco' ? 'var(--ink)' : 'var(--bg)', color: t === 'branco' ? 'var(--brand-navy)' : 'var(--ink)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
-            <p className="h-title" style={{ fontSize: 16, marginBottom: 4 }}>{t === 'preto' ? 'Preto' : 'Branco'}</p>
-            {team(t).map((a) => (
-              <p key={a.player_id} className="small" style={{ margin: 0, lineHeight: '24px' }}>
-                {a.players.name}{a.players.is_goalkeeper ? ' · GOL' : ''}
-              </p>
-            ))}
-          </div>
-        ))}
-      </div>
+      <TeamLineup mineId={myId} teams={{
+        preto: team('preto').map((a) => ({ id: a.player_id, name: a.players.name, avatar: a.players.avatar, isGk: a.players.is_goalkeeper })),
+        branco: team('branco').map((a) => ({ id: a.player_id, name: a.players.name, avatar: a.players.avatar, isGk: a.players.is_goalkeeper })),
+      }} />
     </div>
   )
 }

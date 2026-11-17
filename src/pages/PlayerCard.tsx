@@ -1,27 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { toPng } from 'html-to-image'
+import { renderArt } from '../components/ShareArt'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { Player, RankingRow } from '../lib/types'
-import { POSITION_SHORT } from '../lib/types'
 import { avatarUri } from '../lib/avatar'
-import { Icon } from '../components/ui'
+import { Icon, Raio } from '../components/ui'
 import { IMG } from '../lib/assets'
 import { Badges, Rivalries } from '../components/Achievements'
 
 const SHAPE = 'polygon(14% 0, 86% 0, 100% 7%, 100% 88%, 50% 100%, 0 88%, 0 7%)'
-/** Acabamento dos cards do pódio: ouro, prata e bronze. */
-type Tier = { frame: string; bg: string; ink: string; accent: string }
+/** Acabamento dos cards: ouro, prata e bronze no pódio; marinho com moldura ouro para o resto. */
+type Tier = { frame: string; bg: string; ink: string; accent: string; raio: string; stripe: string; ring: string; crown: 'ouro' | 'azul' }
 const TIERS: Record<number, Tier> = {
   1: { frame: 'linear-gradient(135deg,#FFF1B8 0%,#F0B43C 30%,#9A6512 55%,#F7D36A 78%,#B77B1C 100%)',
-       bg: 'linear-gradient(160deg,#FCE59A 0%,#EDB648 45%,#C98A22 100%)', ink: '#2A1A04', accent: '#5C3A06' },
+       bg: 'linear-gradient(160deg,#FCE59A 0%,#EDB648 45%,#C98A22 100%)', ink: '#2A1A04', accent: '#5C3A06',
+       raio: 'rgba(189,111,31,.38)', stripe: 'rgba(92,58,6,.13)', ring: '#FFF6DA', crown: 'azul' },
   2: { frame: 'linear-gradient(135deg,#FFFFFF 0%,#C9CED6 30%,#6E7684 55%,#E8EBF0 78%,#8C94A1 100%)',
-       bg: 'linear-gradient(160deg,#F4F6F9 0%,#CDD2DA 45%,#9AA2AE 100%)', ink: '#141832', accent: '#2E3442' },
+       bg: 'linear-gradient(160deg,#F4F6F9 0%,#CDD2DA 45%,#9AA2AE 100%)', ink: '#16172B', accent: '#1E3D79',
+       raio: 'rgba(110,118,132,.32)', stripe: 'rgba(30,61,121,.10)', ring: '#FFFFFF', crown: 'azul' },
   3: { frame: 'linear-gradient(135deg,#FFD9B5 0%,#D08A52 30%,#7A4219 55%,#E8A877 78%,#8E5228 100%)',
-       bg: 'linear-gradient(160deg,#F6C9A0 0%,#D69361 45%,#A5622F 100%)', ink: '#24120A', accent: '#4E2810' },
+       bg: 'linear-gradient(160deg,#F6C9A0 0%,#D69361 45%,#A5622F 100%)', ink: '#24120A', accent: '#4E2810',
+       raio: 'rgba(122,66,25,.32)', stripe: 'rgba(78,40,16,.13)', ring: '#FFEBD8', crown: 'azul' },
 }
-
+const BASE_TIER: Tier = {
+  frame: 'linear-gradient(135deg,#FFD08A 0%,#F39425 32%,#BD6F1F 58%,#F7B25A 82%,#BD6F1F 100%)',
+  bg: 'linear-gradient(160deg,#2F5C9E 0%,#1E3D79 50%,#16172B 100%)', ink: '#FFFFFF', accent: '#F39425',
+  raio: 'rgba(47,92,158,.6)', stripe: 'rgba(127,164,220,.13)', ring: '#FFFFFF', crown: 'ouro',
+}
 
 export default function PlayerCard() {
   const { id } = useParams()
@@ -63,19 +69,18 @@ export default function PlayerCard() {
     ['PTS', row?.points ?? 0], ['JOG', g], ['VIT', row?.wins ?? 0],
     ['MVP', row?.mvps ?? 0], ['APR', `${apr}%`], ['PRE', `${pre}%`],
   ]
-  const tier = TIERS[pos] as Tier | undefined
-  const ink = tier?.ink ?? 'var(--ink)'
-  const accent = tier?.accent ?? 'var(--gold)'
-  const posLabel = p.is_goalkeeper ? 'GOL' : POSITION_SHORT[p.position ?? ''] ?? 'LIN'
+  const t = TIERS[pos] ?? BASE_TIER
 
   async function share() {
     if (!cardRef.current) return
     setBusy(true)
     let data: string | null = null
     try {
-      data = await toPng(cardRef.current, { pixelRatio: 3, cacheBust: true })
+      try { await document.fonts.ready } catch { /* sem suporte */ }
+      await renderArt(cardRef.current, 1) // primeira passada acerta as fontes no iPhone
+      data = await renderArt(cardRef.current, 3)
     } catch {
-      try { data = await toPng(cardRef.current, { pixelRatio: 3, skipFonts: true }) } catch { data = null }
+      data = null
     }
     setBusy(false)
     if (!data) return
@@ -100,29 +105,47 @@ export default function PlayerCard() {
 
       {/* O card: fundo do próprio card para a imagem exportada sair completa */}
       <div ref={cardRef} style={{ padding: 16, background: 'var(--bg)' }}>
-        <div style={{ width: 300, height: 450, position: 'relative', background: tier?.frame ?? 'var(--gold)', color: ink, clipPath: SHAPE }}>
-          <div className="stripes" style={{ position: 'absolute', inset: 4, background: tier?.bg ?? 'var(--brand-blue)', clipPath: SHAPE }} />
-          <div style={{ position: 'absolute', top: 34, left: 28, width: 72, textAlign: 'center', lineHeight: 1 }}>
-            <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 44, color: accent }}>{pos || '–'}º</p>
-            <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20 }}>{posLabel}</p>
-            <img src={IMG.escudo} alt="" style={{ width: 34, marginTop: 10 }} />
-            {p.shirt_number != null && <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 18 }}>#{p.shirt_number}</p>}
+        <div style={{ width: 300, height: 450, position: 'relative', background: t.frame, color: t.ink, clipPath: SHAPE }}>
+          <div style={{ position: 'absolute', inset: 5, background: t.bg, clipPath: SHAPE, overflow: 'hidden' }}>
+            {/* texturas: listras do uniforme, raio, brilho e medalhão */}
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(24.7deg, ${t.stripe} 0 1.5px, transparent 1.5px 9px)` }} />
+            <Raio color={t.raio} style={{ height: 560, left: 70, top: -60, transform: 'rotate(10deg)' }} />
+            <img src={pos > 0 && pos <= 3 ? IMG.medalhaoBranco : IMG.medalhaoBranco} alt="" style={{ position: 'absolute', width: 250, left: -70, bottom: -80, opacity: pos > 0 && pos <= 3 ? 0.18 : 0.07 }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(118deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 70%, rgba(255,255,255,.12) 100%)' }} />
           </div>
+
+          {/* posição no ranking */}
+          <div style={{ position: 'absolute', top: 30, left: 22, width: 76, textAlign: 'center', lineHeight: 1 }}>
+            <p style={{ margin: 0, fontFamily: 'var(--font-support)', fontWeight: 700, fontSize: 58, lineHeight: '58px', color: t.accent, letterSpacing: '-.02em' }}>
+              {pos || '–'}<span style={{ fontSize: 26, verticalAlign: 'top', marginLeft: 1, lineHeight: '34px' }}>º</span>
+            </p>
+            <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-support)', fontWeight: 500, fontSize: 11, letterSpacing: '.2em', opacity: 0.85 }}>RANKING</p>
+            <img src={pos === 1 ? (t.crown === 'azul' ? IMG.coroaAzul : IMG.coroa) : IMG.escudo} alt="" style={{ width: pos === 1 ? 46 : 38, marginTop: 10 }} />
+            {p.shirt_number != null && <p style={{ margin: '6px 0 0', fontFamily: 'var(--font-display)', fontSize: 22 }}>#{p.shirt_number}</p>}
+          </div>
+
           <img src={avatarUri(p.avatar, p.name)} alt={`Avatar de ${p.name}`}
-            style={{ position: 'absolute', top: 36, right: 26, width: 168, height: 168, borderRadius: 16, background: 'var(--brand-blue-bright)' }} />
-          <div style={{ position: 'absolute', top: 218, left: 20, right: 20, textAlign: 'center' }}>
-            <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 32, lineHeight: '36px', textTransform: 'uppercase', letterSpacing: '.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</p>
-            <div style={{ height: 2, background: accent, margin: '6px 24px 10px' }} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 8, rowGap: 4, padding: '0 10px' }}>
+            style={{ position: 'absolute', top: 28, right: 22, width: 160, height: 160, borderRadius: 18, background: 'var(--avatar-bg)', border: `4px solid ${t.ring}`, boxShadow: '0 10px 24px rgba(0,0,0,.35)', boxSizing: 'border-box' }} />
+
+          <div style={{ position: 'absolute', top: 198, left: 22, right: 22, textAlign: 'center' }}>
+            <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 40, lineHeight: '42px', textTransform: 'uppercase', letterSpacing: '.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 14px 8px' }}>
+              <span style={{ flex: 1, height: 2, background: t.accent, opacity: 0.8 }} />
+              <img src={t.crown === 'azul' ? IMG.coroaAzul : IMG.coroa} alt="" style={{ width: 22 }} />
+              <span style={{ flex: 1, height: 2, background: t.accent, opacity: 0.8 }} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', rowGap: 6 }}>
               {stats.map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, minWidth: 58, textAlign: 'right' }}>{v}</span>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 15, opacity: 0.85 }}>{k}</span>
+                <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: '30px' }}>{v}</span>
+                  <span style={{ marginTop: 2, fontFamily: 'var(--font-support)', fontWeight: 600, fontSize: 10, lineHeight: '12px', letterSpacing: '.18em', opacity: 0.8 }}>{k}</span>
                 </div>
               ))}
             </div>
-            <p style={{ margin: '12px 0 0', fontSize: 10, fontWeight: 600, letterSpacing: '.12em', opacity: 0.8 }}>REAL MARDITOS FC · {season}{p.role && p.role !== 'membro' ? ` · ${p.role.toUpperCase()}` : ''}</p>
           </div>
+          <p style={{ position: 'absolute', left: 0, right: 0, bottom: 56, margin: 0, textAlign: 'center', fontFamily: 'var(--font-support)', fontSize: 10.5, fontWeight: 500, letterSpacing: '.22em', opacity: 0.85 }}>
+            REAL MARDITOS FC · {season}{p.role && p.role !== 'membro' ? ` · ${p.role.toUpperCase()}` : ''}
+          </p>
         </div>
       </div>
 

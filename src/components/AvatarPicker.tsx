@@ -25,8 +25,8 @@ export default function AvatarPicker({ value, onChange }: { value: AvatarOptions
 
   return (
     <>
-      <section className="card lg stripes stack" style={{ background: 'var(--brand-blue)', alignItems: 'center', gap: 12, padding: '24px 16px' }}>
-        <img className="px" src={avatarUri(av)} alt="Prévia do seu avatar" style={{ width: 176, height: 176, borderRadius: 20, background: 'var(--brand-blue-bright)', border: '3px solid var(--surface)' }} />
+      <section className="card lg listras-marinho stack" style={{ alignItems: 'center', gap: 12, padding: '24px 16px' }}>
+        <img src={avatarUri(av)} alt="Prévia do seu avatar" className="px av-frame" style={{ width: 176, height: 176, borderRadius: 22, background: 'var(--avatar-bg)' }} />
         <button type="button" className="btn sm pill" style={{ background: 'var(--surface)', color: 'var(--ink)' }} onClick={() => onChange(randomAvatar())}>
           <Icon name="dice" size={16} />Aleatório
         </button>
@@ -58,7 +58,7 @@ export default function AvatarPicker({ value, onChange }: { value: AvatarOptions
           return (
             <button key={String(opt)} type="button" aria-label={`${current.label}: ${name}`} aria-pressed={selected}
               onClick={() => onChange(preview)}
-              style={{ padding: 4, borderRadius: 12, background: 'var(--brand-blue-bright)', border: selected ? '3px solid var(--gold)' : '1px solid var(--border)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 0 }}>
+              style={{ padding: 4, borderRadius: 12, background: 'var(--avatar-bg)', border: selected ? '3px solid var(--gold)' : '1px solid var(--border)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 0 }}>
               <img className="px" src={avatarUri(preview)} alt="" style={{ width: '100%', aspectRatio: '1 / 1', display: 'block' }} />
               {typeof opt === 'string' && <span className="caption" style={{ color: "var(--brand-navy)", fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{name}</span>}
             </button>

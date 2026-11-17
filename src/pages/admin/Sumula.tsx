@@ -98,7 +98,7 @@ export default function Sumula() {
           <section className="card lg grid2" style={{ gap: 12 }}>
             {(['preto', 'branco'] as Team[]).map((t) => (
               <div key={t} className="stack" style={{ alignItems: 'center' }}>
-                <label htmlFor={`g-${t}`} className="h-title" style={{ fontSize: 16 }}>Time {t === 'preto' ? 'Preto' : 'Branco'}</label>
+                <label htmlFor={`g-${t}`} className="h-title" style={{ fontSize: 16 }}>Time {t === 'preto' ? 'Azul' : 'Branco'}</label>
                 <div className="row" style={{ gap: 10 }}>
                   <button className="btn ghost" style={{ width: 44, height: 44, padding: 0, borderRadius: 999, fontSize: 22 }} aria-label={`Menos um gol do ${t}`}
                     onClick={() => setScore({ ...score, [t]: Math.max(0, score[t] - 1) })}>−</button>
@@ -115,7 +115,7 @@ export default function Sumula() {
             <h2 className="h-title" style={{ fontSize: 18 }}>Pontos desta noite</h2>
             {(['preto', 'branco'] as Team[]).map((t) => (
               <div key={t} className="between small">
-                <span>Time {t === 'preto' ? 'Preto' : 'Branco'} <span className="muted">· {why(t)}</span></span>
+                <span>Time {t === 'preto' ? 'Azul' : 'Branco'} <span className="muted">· {why(t)}</span></span>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: 'var(--gold-text)' }}>+{pts(t)} cada</span>
               </div>
             ))}

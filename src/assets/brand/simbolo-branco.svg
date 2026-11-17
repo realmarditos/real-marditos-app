@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="398 380 108 162">
+<title>Símbolo branco</title>
+<defs>    <style>
+      .st0 {
+        fill: #ffffff;
+        opacity: 1;
+      }
+
+      .st1 {
+        font-size: 74.79px;
+      }
+
+      .st1, .st2 {
+        fill: #ffffff;
+      }
+
+      .st1, .st3 {
+        font-family: TottenhamPersonal1, Tottenham;
+      }
+
+      .st4 {
+        clip-path: url(#clippath-4);
+      }
+
+      .st5 {
+        fill: #ffffff;
+      }
+
+      .st6 {
+        fill: #ffffff;
+      }
+
+      .st7 {
+        fill: #000000;
+      }
+
+      .st8 {
+        fill: #ffffff;
+      }
+
+      .st9, .st3 {
+        fill: #ffffff;
+      }
+
+      .st10, .st11 {
+        fill: none;
+      }
+
+      .st12 {
+        opacity: 0;
+      }
+
+      .st13 {
+        clip-path: url(#clippath-1);
+      }
+
+      .st14 {
+        fill: #ffffff;
+      }
+
+      .st15 {
+        fill: #ffffff;
+      }
+
+      .st3 {
+        font-size: 127.7px;
+      }
+
+      .st16 {
+        fill: #ffffff;
+      }
+
+      .st17 {
+        clip-path: url(#clippath-3);
+      }
+
+      .st11 {
+        stroke: #ffffff;
+        stroke-miterlimit: 10;
+        stroke-width: .5px;
+      }
+
+      .st18 {
+        fill: #000000;
+      }
+
+      .st19 {
+        clip-path: url(#clippath-2);
+      }
+
+      .st20 {
+        fill: #ffffff;
+      }
+
+      .st21 {
+        clip-path: url(#clippath);
+      }
+    </style>    <clipPath id="clippath">
+      <circle class="st10" cx="160.95" cy="512.03" r="85.1"/>
+    </clipPath>
+    <clipPath id="clippath-1">
+      <circle class="st10" cx="161.69" cy="512.03" r="85.6"/>
+    </clipPath>
+    <clipPath id="clippath-2">
+      <circle class="st10" cx="370.15" cy="106.76" r="45.01"/>
+    </clipPath>
+    <clipPath id="clippath-3">
+      <circle class="st10" cx="443.44" cy="472.4" r="52.96"/>
+    </clipPath>
+    <clipPath id="clippath-4">
+      <circle class="st10" cx="438.58" cy="280.15" r="85.1"/>
+    </clipPath><mask id="m" maskUnits="userSpaceOnUse" x="398" y="380" width="108" height="162"><rect x="398" y="380" width="108" height="162" fill="#000"/>  <g>
+    <g class="st17">
+      <g>
+        <path class="st18" d="M461.7,533.94l-12.21-25.37-25.95-12.92,14.42,1.2,1.71-11.48,20.61-26.19-22.18,10.35c-2.47-.59-4.84-1-7.24-1.93l15.79-25.09,28.14,9.5-1.76,41.88c-.15.27,3.07-14.66,3.07-14.66l5.59,15.5,18.75,9.69-38.73,29.5Z"/>
+        <g>
+          <polygon class="st18" points="437.89 484.13 414.89 479.36 418.51 466.69 445.69 474.47 437.89 484.13"/>
+          <polygon class="st18" points="436.67 454.22 423.52 449.39 428.74 431.28 444.56 441.32 436.67 454.22"/>
+          <polygon class="st18" points="435.62 494.24 411.05 492.62 414.36 481.03 437.35 485.74 435.62 494.24"/>
+          <polygon class="st18" points="428.86 467 419.1 464.85 422.99 451.11 435.28 455.96 428.86 467"/>
+          <polygon class="st18" points="447.26 472.9 440.73 470.5 455.05 463.6 447.26 472.9"/>
+        </g>
+      </g>
+      <g>
+        <path class="st14" d="M459.84,531.15l-12.21-25.37-25.95-12.92,14.42,1.2,1.71-11.48,20.61-26.19-22.18,10.35c-2.47-.59-4.84-1-7.24-1.93l15.79-25.09,28.14,9.5-1.76,41.88c-.15.27,3.07-14.66,3.07-14.66l5.59,15.5,18.75,9.69-38.73,29.5Z"/>
+        <g>
+          <polygon class="st14" points="436.03 481.34 413.03 476.58 416.65 463.9 443.83 471.68 436.03 481.34"/>
+          <polygon class="st14" points="434.81 451.43 421.66 446.6 426.88 428.49 442.71 438.53 434.81 451.43"/>
+          <polygon class="st14" points="433.76 491.45 409.19 489.84 412.51 478.24 435.49 482.95 433.76 491.45"/>
+          <polygon class="st14" points="427 464.21 417.24 462.06 421.14 448.32 433.43 453.17 427 464.21"/>
+          <polygon class="st14" points="445.4 470.11 438.88 467.72 453.19 460.82 445.4 470.11"/>
+        </g>
+      </g>
+    </g>
+    <g>
+      <polygon class="st2" points="436.64 509.1 408.77 533.47 415.82 516.03 405.3 516.06 414.8 492.89 421.54 493.54 429.08 497.38 424.26 507.62 436.64 509.1"/>
+      <path class="st2" d="M457.22,439.36c-3.53-1.03-7.05-1.78-10.37-3.19-2.43-1.03-4.38-2.76-6.81-4.07l9.89-14.75-11.36-.2,26.18-29.07-5.24,19.26,12.13.17-14.43,31.85Z"/>
+    </g>
+  </g></mask></defs>
+<rect x="398" y="380" width="108" height="162" fill="#FFFFFF" mask="url(#m)"/>
+</svg>

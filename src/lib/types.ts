@@ -113,7 +113,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   organizador: 'Organizador',
 }
 
-export const TEAM_LABEL: Record<Team, string> = { preto: 'Time Preto', branco: 'Time Branco' }
+// Os times eram Preto e Branco; desde a identidade 2026 são Azul e Branco (no banco o lado azul continua 'preto')
+export const TEAM_LABEL: Record<Team, string> = { preto: 'Time Azul', branco: 'Time Branco' }
+export const TEAM_SHORT: Record<Team, string> = { preto: 'Azul', branco: 'Branco' }
 
 export type VoteKind = 'mvp' | 'bagre'
 export type Vote = { match_id: string; voter_id: string; kind: VoteKind; target_id: string; created_at: string }

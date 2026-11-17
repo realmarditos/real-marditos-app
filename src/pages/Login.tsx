@@ -8,13 +8,13 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
       <div className="stripes" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: 'calc(env(safe-area-inset-top) + 32px) 16px 24px' }}>
-        <img src={IMG.logo} alt="Escudo do Real Marditos FC" style={{ width: 180, height: 'auto' }} />
+        <img src={IMG.logo} alt="Escudo do Real Marditos FC" style={{ width: 150, height: 'auto' }} />
         <div style={{ textAlign: 'center' }}>
-          <h1 className="h-xl">Real Marditos FC</h1>
-          <p className="muted" style={{ margin: '6px 0 0' }}>Quinta é dia de patota.</p>
+          <h1 style={{ margin: 0 }}><img src={IMG.wordmark} alt="Real Marditos Futebol Clube" style={{ width: 200, height: 'auto', display: 'block', margin: '0 auto' }} /></h1>
+          <p className="muted" style={{ margin: '12px 0 0' }}>Nascemos da resenha. Quinta é dia de patota.</p>
         </div>
       </div>
-      <div style={{ background: 'var(--surface)', borderRadius: '20px 20px 0 0', padding: '24px 16px calc(env(safe-area-inset-bottom) + 32px)' }}>
+      <div style={{ background: 'var(--surface)', borderTop: '3px solid var(--ouro)', borderRadius: '20px 20px 0 0', padding: '24px 16px calc(env(safe-area-inset-bottom) + 32px)' }}>
         {children}
       </div>
     </div>

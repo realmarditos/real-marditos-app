@@ -5,13 +5,13 @@ import type { Attendance, Match, Player, VoteWinner } from '../lib/types'
 import { TEAM_LABEL, votingOpen, canManageGame } from '../lib/types'
 import { useAuth } from '../lib/auth'
 import { errorText } from '../lib/supabase'
-import { formatDate, RoleTag } from '../components/ui'
+import { formatDate, TeamLineup } from '../components/ui'
 import { IMG } from '../lib/assets'
 import MatchFeed from '../components/MatchFeed'
 import ShareArt from '../components/ShareArt'
 import { MatchArt } from '../components/Arts'
 
-type AttP = Attendance & { players: Pick<Player, 'name' | 'is_goalkeeper' | 'is_guest'> & { role?: string | null } }
+type AttP = Attendance & { players: Pick<Player, 'name' | 'avatar' | 'is_goalkeeper' | 'is_guest'> & { role?: string | null } }
 
 function winnerTeam(m: Match) {
   if (m.score_preto == null || m.score_branco == null || m.score_preto === m.score_branco) return null
@@ -57,7 +57,7 @@ export default function Matches() {
   async function toggle(id: string) {
     setOpen((o) => (o === id ? null : id))
     if (!lineups[id]) {
-      const { data } = await supabase.from('attendances').select('*, players(name,is_goalkeeper,is_guest,role)').eq('match_id', id).not('team', 'is', null)
+      const { data } = await supabase.from('attendances').select('*, players(name,avatar,is_goalkeeper,is_guest,role)').eq('match_id', id).not('team', 'is', null)
       setLineups((l) => ({ ...l, [id]: (data as AttP[]) ?? [] }))
     }
   }
@@ -113,25 +113,16 @@ export default function Matches() {
                     <p style={{ margin: 0, fontWeight: 500 }}>{winnerText(m)}</p>
                     {mvp && <p className="caption gold-text" style={{ margin: 0, fontWeight: 600 }}>MVP {mvp}</p>}
                   </div>
-                  <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24 }}>{m.score_preto} × {m.score_branco}</p>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 26 }}>{m.score_preto} <span style={{ fontFamily: 'var(--font-support)', fontWeight: 500, fontSize: 20, color: 'var(--ink-muted)' }}>×</span> {m.score_branco}</p>
                 </button>
                 {isOpen && (
                   <>
                     {m.photo_url && <img src={m.photo_url} crossOrigin="anonymous" alt="Time vencedor" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />}
-                    <div className="grid2" style={{ gap: 16, borderTop: '1px solid var(--border)', padding: '12px 16px' }}>
-                      {(['preto', 'branco'] as const).map((t) => (
-                        <div key={t}>
-                          <p className="row caption muted" style={{ margin: '0 0 4px', gap: 6 }}>
-                            <span style={{ width: 12, height: 12, borderRadius: 999, background: t === 'preto' ? 'var(--bg)' : 'var(--ink)', border: '2px solid var(--ink)' }} />
-                            {TEAM_LABEL[t].toUpperCase()}
-                          </p>
-                          {lu.filter((a) => a.team === t).map((a) => (
-                            <p key={a.player_id} className="small" style={{ margin: 0, lineHeight: '22px', color: a.played ? 'var(--ink)' : 'var(--ink-muted)' }}>
-                              {a.players.name} <RoleTag role={a.players.role} />{a.players.is_goalkeeper ? ' · GOL' : ''}{a.players.is_guest ? ' · convidado' : ''}
-                            </p>
-                          ))}
-                        </div>
-                      ))}
+                    <div style={{ borderTop: '1px solid var(--border)', padding: '12px 12px 14px' }}>
+                      <TeamLineup mineId={me?.id} score={{ preto: m.score_preto, branco: m.score_branco }} teams={{
+                        preto: lu.filter((a) => a.team === 'preto').map((a) => ({ id: a.player_id, name: a.players.name, avatar: a.players.avatar, role: a.players.role, isGk: a.players.is_goalkeeper, isGuest: a.players.is_guest, played: a.played })),
+                        branco: lu.filter((a) => a.team === 'branco').map((a) => ({ id: a.player_id, name: a.players.name, avatar: a.players.avatar, role: a.players.role, isGk: a.players.is_goalkeeper, isGuest: a.players.is_guest, played: a.played })),
+                      }} />
                     </div>
                     {m.score_preto != null && m.score_branco != null && (
                       <button type="button" className="btn gold sm" style={{ margin: '0 16px 12px', width: 'calc(100% - 32px)' }} onClick={() => setSharing(m)}>

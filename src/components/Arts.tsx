@@ -7,28 +7,31 @@ import type { AvatarOptions, RankingRow } from '../lib/types'
 import { avatarUri } from '../lib/avatar'
 import { IMG } from '../lib/assets'
 
-const NAVY = '#0B0E1A'
-const SURFACE = '#141832'
-const RAISED = '#1C2244'
-const BLUE = '#2F5C9E'
-const SKY = '#6F9BDB'
-const GOLD = '#F0A033'
-const INK = '#F5F7FA'
-const MUTED = '#9AA3BF'
-const DISPLAY = '"Oswald", "Arial Narrow", sans-serif'
+// Identidade 2026
+const NAVY = '#16172B' // noite
+const SURFACE = '#1C2142'
+const RAISED = '#243060'
+const BLUE = '#2F5C9E' // azul real
+const SKY = '#5D86C6' // fundo dos avatares
+const GOLD = '#F39425' // ouro
+const INK = '#FFFFFF'
+const MUTED = '#A4AAC2'
+const DISPLAY = '"Marditos Display", "Oswald", "Arial Narrow", sans-serif'
+const SUPPORT = '"Oswald", "Arial Narrow", sans-serif'
 
-const stripes = `repeating-linear-gradient(135deg, rgba(140,151,171,.07) 0 2px, transparent 2px 14px)`
+// Listras do modelo (24,7°), como no uniforme
+const stripes = `repeating-linear-gradient(24.7deg, rgba(47,92,158,.22) 0 1.5px, transparent 1.5px 12px)`
 const today = () => new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
 function Av({ a, seed, size }: { a: AvatarOptions | null | undefined; seed: string; size: number }) {
-  return <img src={avatarUri(a, seed)} alt="" style={{ width: size, height: size, borderRadius: size * 0.22, background: SKY, display: 'block' }} />
+  return <img src={avatarUri(a, seed)} alt="" style={{ width: size, height: size, borderRadius: size * 0.22, background: SKY, display: 'block', border: `${size >= 30 ? 2 : 1.5}px solid #FFFFFF`, boxSizing: 'border-box' }} />
 }
 
 function Footer() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px 0 14px', borderTop: `1px solid ${RAISED}` }}>
       <img src={IMG.escudo} alt="" style={{ width: 22 }} />
-      <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.1em', color: MUTED, whiteSpace: 'nowrap' }}>REAL MARDITOS FC · QUINTAS 19H · LINCE ARENA</span>
+      <span style={{ fontFamily: SUPPORT, fontSize: 10, fontWeight: 500, letterSpacing: '.16em', color: MUTED, whiteSpace: 'nowrap' }}>REAL MARDITOS FC · QUINTAS 19H · LINCE ARENA</span>
     </div>
   )
 }
@@ -43,7 +46,7 @@ export function RankingArt({ rows, season }: { rows: RankingRow[]; season: numbe
       <div style={{ textAlign: 'center', padding: '18px 16px 6px' }}>
         <img src={IMG.logo} alt="" style={{ width: 64 }} />
         <p style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontWeight: 700, fontSize: 34, lineHeight: '38px', letterSpacing: '.02em' }}>RANKING {season}</p>
-        <p style={{ margin: 0, fontSize: 10, fontWeight: 700, letterSpacing: '.16em', color: GOLD }}>ATUALIZADO EM {today()}</p>
+        <p style={{ margin: 0, fontFamily: SUPPORT, fontSize: 10, fontWeight: 700, letterSpacing: '.16em', color: GOLD }}>ATUALIZADO EM {today()}</p>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, padding: '10px 18px 0' }}>
@@ -109,7 +112,7 @@ export function RivalryArt({ kind, me, other, games, wins, losses }: {
   return (
     <div style={{ width: 360, background: `${stripes}, ${NAVY}`, color: INK, fontFamily: 'Inter, system-ui, sans-serif', textAlign: 'center' }}>
       <div style={{ padding: '22px 16px 0' }}>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '.2em', color: MUTED }}>REAL MARDITOS FC · {new Date().getFullYear()}</p>
+        <p style={{ margin: 0, fontFamily: SUPPORT, fontSize: 11, fontWeight: 700, letterSpacing: '.2em', color: MUTED }}>REAL MARDITOS FC · {new Date().getFullYear()}</p>
         <p style={{ margin: '6px 0 0', fontFamily: DISPLAY, fontWeight: 700, fontSize: 34, lineHeight: '40px', color: r.color, letterSpacing: '.02em', whiteSpace: 'nowrap' }}>{r.title}</p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '18px 16px 6px' }}>
@@ -169,7 +172,7 @@ export function MatchArt({ date, venue, preto, branco, scorePreto, scoreBranco, 
 
   const Side = ({ label, score, won, dark }: { label: string; score: number; won: boolean; dark: boolean }) => (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, letterSpacing: '.12em', color: won ? GOLD : MUTED, ...nowrap }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: SUPPORT, fontSize: 11, fontWeight: 700, letterSpacing: '.12em', color: won ? GOLD : MUTED, ...nowrap }}>
         <span style={{ width: 11, height: 11, borderRadius: 999, background: dark ? '#000' : INK, border: `2px solid ${dark ? MUTED : INK}` }} />{label}
       </span>
       <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 46, lineHeight: '50px', color: won ? INK : MUTED }}>{score}</span>
@@ -183,7 +186,7 @@ export function MatchArt({ date, venue, preto, branco, scorePreto, scoreBranco, 
         {isMvp(p.id) && <img src={IMG.coroa} alt="" style={{ position: 'absolute', top: -12, left: 'calc(50% - 12px)', width: 24 }} />}
       </div>
       <span style={{ fontSize: 10, fontWeight: 700, maxWidth: '100%', ...nowrap }}>{p.name}</span>
-      <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: '.06em', color: GOLD, height: 10, lineHeight: '10px', marginTop: -2, ...nowrap }}>
+      <span style={{ fontFamily: SUPPORT, fontSize: 8, fontWeight: 800, letterSpacing: '.06em', color: GOLD, height: 10, lineHeight: '10px', marginTop: -2, ...nowrap }}>
         {[isMvp(p.id) && 'MVP', p.gk && 'GOL', p.guest && 'CONV.'].filter(Boolean).join(' · ')}
       </span>
     </div>
@@ -194,7 +197,7 @@ export function MatchArt({ date, venue, preto, branco, scorePreto, scoreBranco, 
       <span style={{ fontSize: 11, color: MUTED, ...nowrap }}>{p.name}{mark(p)}{isMvp(p.id) && <span style={{ color: GOLD, fontWeight: 700 }}> ★ MVP</span>}</span>
     </div>
   )
-  const label = (t: string, color = MUTED) => <p style={{ margin: 0, fontSize: 10, fontWeight: 800, letterSpacing: '.18em', color, ...nowrap }}>{t}</p>
+  const label = (t: string, color = MUTED) => <p style={{ margin: 0, fontFamily: SUPPORT, fontSize: 10, fontWeight: 800, letterSpacing: '.18em', color, ...nowrap }}>{t}</p>
 
   return (
     <div style={{ width: 360, height: 640, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: `${stripes}, ${NAVY}`, color: INK, fontFamily: '"Inter", system-ui, sans-serif' }}>
@@ -202,17 +205,17 @@ export function MatchArt({ date, venue, preto, branco, scorePreto, scoreBranco, 
         <img src={IMG.logo} alt="" style={{ height: 40, width: 32, objectFit: 'contain' }} />
         <div style={{ minWidth: 0 }}>
           <p style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 700, fontSize: 19, lineHeight: '22px', ...nowrap }}>RESULTADO DA QUINTA</p>
-          <p style={{ margin: 0, fontSize: 10, fontWeight: 700, letterSpacing: '.12em', color: GOLD, ...nowrap }}>{when} · {venue.toUpperCase()}</p>
+          <p style={{ margin: 0, fontFamily: SUPPORT, fontSize: 10, fontWeight: 700, letterSpacing: '.12em', color: GOLD, ...nowrap }}>{when} · {venue.toUpperCase()}</p>
         </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', padding: '4px 16px 0' }}>
-        <Side label="PRETO" score={scorePreto} won={!draw && pretoWon} dark />
-        <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, color: MUTED }}>×</span>
+        <Side label="AZUL" score={scorePreto} won={!draw && pretoWon} dark />
+        <span style={{ fontFamily: SUPPORT, fontWeight: 500, fontSize: 30, color: MUTED, marginTop: 22 }}>×</span>
         <Side label="BRANCO" score={scoreBranco} won={!draw && !pretoWon} dark={false} />
       </div>
       <p style={{ margin: '4px 0 8px', textAlign: 'center', fontFamily: DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: '.03em', color: draw ? INK : GOLD, ...nowrap }}>
-        {draw ? 'EMPATE' : `VITÓRIA DO TIME ${pretoWon ? 'PRETO' : 'BRANCO'}`}
+        {draw ? 'EMPATE' : `VITÓRIA DO TIME ${pretoWon ? 'AZUL' : 'BRANCO'}`}
       </p>
 
       {photo && (
@@ -225,7 +228,7 @@ export function MatchArt({ date, venue, preto, branco, scorePreto, scoreBranco, 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 6, padding: '0 16px 6px', minHeight: 0 }}>
         {draw ? (
           <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{label('TIME PRETO')}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 }}>{preto.map((p) => <Loser key={p.id} p={p} />)}</div></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{label('TIME AZUL')}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 }}>{preto.map((p) => <Loser key={p.id} p={p} />)}</div></div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{label('TIME BRANCO')}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 }}>{branco.map((p) => <Loser key={p.id} p={p} />)}</div></div>
           </>
         ) : (

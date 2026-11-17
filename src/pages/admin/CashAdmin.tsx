@@ -413,7 +413,7 @@ function CurrentTab({ settings, balance }: { settings: Settings; balance: Balanc
   const neg = Number(balance.balance) < 0
   return (
     <>
-      <section className="card lg stripes stack" style={{ alignItems: 'center', textAlign: 'center', gap: 4, background: 'var(--brand-blue)' }}>
+      <section className="card lg listras-marinho stack" style={{ alignItems: 'center', textAlign: 'center', gap: 4 }}>
         <p className="eyebrow" style={{ margin: 0, color: 'var(--ink)' }}>Dinheiro em caixa agora</p>
         <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 48, lineHeight: '54px', color: neg ? 'var(--danger)' : 'var(--ink)' }}>{brl(balance.balance)}</p>
         <p className="small" style={{ margin: 0 }}>Começou com {brl(settings.opening_balance)} em {fmtDate(settings.cash_start)}</p>

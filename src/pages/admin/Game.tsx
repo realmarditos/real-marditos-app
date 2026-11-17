@@ -120,7 +120,7 @@ export default function Game() {
 
   function whatsapp() {
     if (!shareTeams || !match) return
-    const text = `⚽ *REAL MARDITOS · ${formatDate(match.date).toUpperCase()}*\n${hhmm(match.starts_at)} às ${hhmm(match.ends_at)} · ${match.venue}\n\n⚫ *TIME PRETO*\n${shareTeams.preto.join('\n')}\n\n⚪ *TIME BRANCO*\n${shareTeams.branco.join('\n')}`
+    const text = `⚽ *REAL MARDITOS · ${formatDate(match.date).toUpperCase()}*\n${hhmm(match.starts_at)} às ${hhmm(match.ends_at)} · ${match.venue}\n\n🔵 *TIME AZUL*\n${shareTeams.preto.join('\n')}\n\n⚪ *TIME BRANCO*\n${shareTeams.branco.join('\n')}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
 
@@ -218,9 +218,9 @@ function PersonRow({ p, r, action, onAction }: { p?: Player; r?: Rating; action:
 function TeamCard({ team, names, avg }: { team: Team; names: string[]; avg?: number }) {
   const light = team === 'branco'
   return (
-    <div style={{ background: light ? 'var(--ink)' : 'var(--bg)', color: light ? 'var(--brand-navy)' : 'var(--ink)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
+    <div className={light ? 'team-head branco' : 'team-head azul'} style={{ justifyContent: 'flex-start', borderRadius: 12, padding: 12 }}>
       <div className="between" style={{ marginBottom: 4 }}>
-        <h3 className="h-title" style={{ fontSize: 18 }}>{light ? 'Branco' : 'Preto'}</h3>
+        <h3 className="h-title" style={{ fontSize: 18 }}>{light ? 'Branco' : 'Azul'}</h3>
         {avg != null && <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20 }}>{avg.toFixed(1)}</span>}
       </div>
       {names.map((n) => <p key={n} className="small" style={{ margin: 0, lineHeight: '26px' }}>{n}</p>)}
@@ -240,7 +240,7 @@ function DrawView({ draw, locks, onTap }: { draw: DrawResult; locks: Record<stri
           </p>
         </div>
         <div style={{ display: 'flex', height: 8, borderRadius: 999, overflow: 'hidden', gap: 2 }} aria-hidden="true">
-          <span style={{ flex: draw.avgPreto, background: '#5A6480' }} /><span style={{ flex: draw.avgBranco, background: 'var(--ink)' }} />
+          <span style={{ flex: draw.avgPreto, background: 'var(--azul-real)' }} /><span style={{ flex: draw.avgBranco, background: 'var(--ink)' }} />
         </div>
         {draw.violations > 0 && <p className="caption" style={{ margin: 0, color: 'var(--danger)' }}>Não deu para separar todas as duplas com esses confirmados.</p>}
       </div>
@@ -249,9 +249,9 @@ function DrawView({ draw, locks, onTap }: { draw: DrawResult; locks: Record<stri
           const light = t === 'branco'
           const list = t === 'preto' ? draw.preto : draw.branco
           return (
-            <div key={t} style={{ background: light ? 'var(--ink)' : 'var(--bg)', color: light ? 'var(--brand-navy)' : 'var(--ink)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
+            <div key={t} className={light ? 'team-head branco' : 'team-head azul'} style={{ justifyContent: 'flex-start', borderRadius: 12, padding: 12 }}>
               <div className="between" style={{ marginBottom: 4 }}>
-                <h3 className="h-title" style={{ fontSize: 18 }}>{light ? 'Branco' : 'Preto'}</h3>
+                <h3 className="h-title" style={{ fontSize: 18 }}>{light ? 'Branco' : 'Azul'}</h3>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20 }}>{(t === 'preto' ? draw.avgPreto : draw.avgBranco).toFixed(1)}</span>
               </div>
               {list.map((p) => (

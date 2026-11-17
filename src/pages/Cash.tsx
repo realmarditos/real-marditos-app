@@ -200,7 +200,7 @@ function PayCard({ due, settings, dueDay, playerId, onDone }: { due: Due; settin
     : null
 
   useEffect(() => {
-    if (payload && due.status === 'pendente') QRCode.toDataURL(payload, { margin: 1, width: 360, color: { dark: '#141832', light: '#F5F7FA' } }).then(setQr)
+    if (payload && due.status === 'pendente') QRCode.toDataURL(payload, { margin: 1, width: 360, color: { dark: '#16172B', light: '#FFFFFF' } }).then(setQr)
   }, [payload, due.status])
 
   async function copy() {

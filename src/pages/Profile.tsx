@@ -32,16 +32,16 @@ export default function Profile() {
 
   return (
     <main className="screen">
-      <section className="card lg stripes row" style={{ background: 'var(--brand-blue)', gap: 16, position: 'relative', overflow: 'hidden', padding: '20px 16px' }}>
-        <Link to="/perfil/avatar" aria-label="Editar avatar" style={{ position: 'relative', flex: '0 0 auto' }}>
-          <span style={{ display: 'block', border: '3px solid var(--gold)', borderRadius: 22 }}>
+      <section className="card lg listras-marinho row" style={{ gap: 16, borderTop: '3px solid var(--ouro)', position: 'relative', overflow: 'hidden', padding: '20px 16px' }}>
+        <Link to="/perfil/avatar" aria-label="Editar avatar" style={{ position: 'relative', zIndex: 1, flex: '0 0 auto' }}>
+          <span style={{ display: 'block', border: '2px solid var(--gold)', borderRadius: 23, padding: 2 }}>
             <Avatar avatar={player.avatar} seed={player.name} size="lg" alt={`Avatar de ${player.name}`} />
           </span>
           <span style={{ position: 'absolute', right: -6, bottom: -6, width: 28, height: 28, borderRadius: 999, background: 'var(--ink)', color: 'var(--brand-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="edit" size={14} />
           </span>
         </Link>
-        <div className="stack" style={{ gap: 4 }}>
+        <div className="stack" style={{ gap: 4, position: 'relative', zIndex: 1 }}>
           <h1 className="h-l">{player.name}</h1>
           <p className="small" style={{ margin: 0 }}>{details || 'Complete seu perfil'}</p>
           <div className="row" style={{ gap: 6, marginTop: 4 }}>
@@ -49,7 +49,7 @@ export default function Profile() {
             <RoleTag role={player.role} full />
           </div>
         </div>
-        <img src={IMG.medalhao} alt="" aria-hidden="true" style={{ position: 'absolute', right: -24, bottom: -28, width: 120, opacity: 0.15 }} />
+        <img src={IMG.simboloBranco} alt="" aria-hidden="true" style={{ position: 'absolute', right: -18, top: '50%', height: '165%', width: 'auto', opacity: 0.2, transform: 'translateY(-50%) rotate(-10deg)', pointerEvents: 'none' }} />
       </section>
 
       <section className="grid3">

@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type CSSProperties } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { avatarUri } from '../lib/avatar'
-import type { AvatarOptions } from '../lib/types'
+import type { AvatarOptions, Team } from '../lib/types'
+import { TEAM_SHORT } from '../lib/types'
 import { IMG } from '../lib/assets'
 
 type IconName = 'wallet' | 'home' | 'ranking' | 'ball' | 'user' | 'bell' | 'pin' | 'users' | 'shuffle' | 'clipboard' | 'megaphone' | 'lock' | 'back' | 'dice' | 'edit' | 'logout' | 'settings' | 'whatsapp'
@@ -147,5 +148,50 @@ export function RoleTag({ role, full = false }: { role?: string | null; full?: b
     }}>
       {full ? `★ ${ROLE_FULL[role].toUpperCase()}` : ROLE_SHORT[role]}
     </span>
+  )
+}
+
+/** Raio do uniforme (grafismo da identidade), desenhado em SVG para aceitar qualquer cor. */
+export function Raio({ color = 'var(--ouro)', style }: { color?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 600 1350" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none', ...style }}>
+      <polygon points="360,0 610,0 480,370 575,370 420,750 505,750 345,1100 420,1100 300,1350 20,1350 185,1140 115,1140 270,790 190,790 340,415 255,415" fill={color} />
+    </svg>
+  )
+}
+
+export type LineupPlayer = { id: string; name: string; avatar?: AvatarOptions | null; role?: string | null; isGk?: boolean; isGuest?: boolean; played?: boolean }
+
+/** Times lado a lado: Azul (marinho com listras) e Branco, com placar opcional no meio. */
+export function TeamLineup({ teams, score, mineId }: { teams: Record<Team, LineupPlayer[]>; score?: Record<Team, number | null> | null; mineId?: string }) {
+  const hasScore = score && score.preto != null && score.branco != null
+  const winner: Team | null = hasScore ? (score!.preto! > score!.branco! ? 'preto' : score!.branco! > score!.preto! ? 'branco' : null) : null
+  const head = (t: Team) => (
+    <div className={t === 'preto' ? 'team-head azul' : 'team-head branco'}>
+      <Raio color={t === 'preto' ? 'rgba(47,92,158,.55)' : 'rgba(30,61,121,.12)'} style={{ right: -6, top: -10, height: 92 }} />
+      <span className="team-name">{TEAM_SHORT[t]}</span>
+      {hasScore && <span className="team-score">{score![t]}</span>}
+      {winner === t && <span className="team-win">Venceu</span>}
+    </div>
+  )
+  return (
+    <div className="lineup">
+      <div className="lineup-heads">{head('preto')}<span className="lineup-x">×</span>{head('branco')}</div>
+      <div className="lineup-cols">
+        {(['preto', 'branco'] as Team[]).map((t) => (
+          <ul key={t} className={`lineup-list ${t === 'preto' ? 'azul' : 'branco'}`}>
+            {teams[t].map((p) => (
+              <li key={p.id} className={p.played === false ? 'off' : ''}>
+                <img className="av sm" src={avatarUri(p.avatar, p.name)} alt="" />
+                <span className="lineup-name">{p.name}{p.id === mineId && <span className="lineup-you">você</span>}</span>
+                {p.isGk && <span className="lineup-tag">GOL</span>}
+                {p.isGuest && <span className="lineup-tag soft">CONV</span>}
+              </li>
+            ))}
+            {teams[t].length === 0 && <li className="off"><span className="lineup-name">—</span></li>}
+          </ul>
+        ))}
+      </div>
+    </div>
   )
 }

@@ -15,11 +15,11 @@ export const BEARDS = ['nenhuma', 'por fazer', 'cheia', 'longa', 'cavanhaque', '
 export const GLASSES = ['nenhum', 'redondo', 'quadrado', 'escuro', 'esportivo'] as const
 export const HATS = ['nenhum', 'boné', 'boné pra trás', 'touca', 'faixa', 'coroa'] as const
 export const EXTRAS = ['nenhum', 'pintura do clube', 'sardas', 'bochecha', 'curativo', 'brinco'] as const
-export const SHIRTS = ['titular', 'branca', 'preta', 'goleiro'] as const
+export const SHIRTS = ['titular', 'reserva', 'goleiro', 'branca', 'preta'] as const
 
 export const LABELS: Record<string, string> = {
   black: 'Black power', lingua: 'Língua', 'chorando de rir': 'Rindo muito', 'pintura do clube': 'Pintura',
-  titular: 'Azul', branca: 'Branca', preta: 'Preta', goleiro: 'Goleiro',
+  titular: 'Titular', reserva: 'Reserva', branca: 'Colete branco', preta: 'Colete azul', goleiro: 'Goleiro',
 }
 export const label = (v: string) => LABELS[v] ?? v.charAt(0).toUpperCase() + v.slice(1)
 
@@ -38,20 +38,23 @@ export type PixelAvatar = {
   shirt: (typeof SHIRTS)[number]
 }
 
-const NAVY = '#141832'
-const GOLD = '#F0A033'
-const BLUE = '#2F5C9E'
+// Paleta da identidade 2026
+const NAVY = '#1E3D79' // marinho
+const GOLD = '#F39425' // ouro
+const BLUE = '#2F5C9E' // azul real
 const WHITE = '#FFFFFF'
 const EYE = '#1A1D2E'
 const LIP = '#5A2430'
 const MOUTH_IN = '#7A2B33'
 const TONGUE = '#E06A6A'
 
-const SHIRT_STYLE: Record<PixelAvatar['shirt'], { base: string; dark: string; trim: string; crest: string }> = {
-  titular: { base: BLUE, dark: '#244A83', trim: GOLD, crest: GOLD },
-  branca: { base: '#EEF1F6', dark: '#C9D0DB', trim: NAVY, crest: BLUE },
-  preta: { base: '#2A2C34', dark: '#1B1C22', trim: '#EEF1F6', crest: GOLD },
-  goleiro: { base: GOLD, dark: '#C98422', trim: NAVY, crest: NAVY },
+// Uniformes 2026: titular branco com o raio marinho, reserva marinho com ouro, goleiro amarelo-ouro
+const SHIRT_STYLE: Record<PixelAvatar['shirt'], { base: string; dark: string; trim: string; crest: string; raio?: string }> = {
+  titular: { base: '#F6F7FA', dark: '#DCDDE2', trim: NAVY, crest: NAVY, raio: NAVY },
+  reserva: { base: NAVY, dark: '#17305F', trim: GOLD, crest: GOLD },
+  goleiro: { base: '#F5A623', dark: '#BD6F1F', trim: NAVY, crest: NAVY },
+  branca: { base: '#EEF1F6', dark: '#C9D0DB', trim: '#9AA3B5', crest: '#9AA3B5' },
+  preta: { base: '#2F5C9E', dark: '#24497F', trim: '#DCDDE2', crest: '#DCDDE2' },
 }
 
 function shade(hex: string, amt: number) {
@@ -104,6 +107,8 @@ export function renderGrid(o: PixelAvatar): (string | undefined)[][] {
   set(15, 26, skinS); set(16, 26, skinS)
   set(12, 24, sh.trim); set(19, 24, sh.trim); set(13, 25, sh.trim); set(18, 25, sh.trim)
   set(14, 26, sh.trim); set(17, 26, sh.trim); set(15, 27, sh.trim); set(16, 27, sh.trim)
+  // raio do uniforme titular (desce do ombro direito, em zigue-zague)
+  if (sh.raio) for (const [x, y] of [[12, 25], [11, 26], [12, 26], [11, 27], [10, 28], [11, 28], [12, 28], [11, 29], [10, 30], [11, 30], [9, 31], [10, 31]] as const) set(x, y, sh.raio)
   // escudo no peito
   set(20, 28, sh.crest); set(21, 28, sh.crest); set(20, 29, sh.crest); set(21, 29, sh.crest)
   set(20, 30, sh.dark); set(21, 30, sh.crest)

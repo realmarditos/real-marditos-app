@@ -33,8 +33,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
  * Gera a imagem da arte. No iPhone, fotos e PNGs somem quando o HTML vira imagem;
  * então a arte é capturada sem eles e cada um é desenhado por cima, no lugar certo.
  */
-async function renderArt(node: HTMLElement, pixelRatio = 3): Promise<string> {
-  const raster = [...node.querySelectorAll('img')].filter((img) => !(img.getAttribute('src') ?? '').startsWith('data:image/svg'))
+export async function renderArt(node: HTMLElement, pixelRatio = 3): Promise<string> {
+  // SVGs saem certos no iPhone; só fotos e PNGs precisam ser desenhados por cima
+  const raster = [...node.querySelectorAll('img')].filter((img) => { const src = img.getAttribute('src') ?? ''; return !src.startsWith('data:image/svg') && !/\.svg(\?|$)/.test(src) })
   // Carrega cada imagem como dados locais (inclusive a foto, que vem de outro endereço)
   const sources = await Promise.all(raster.map(async (img) => {
     const src = img.currentSrc || img.src
