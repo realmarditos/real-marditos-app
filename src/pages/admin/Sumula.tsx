@@ -7,12 +7,19 @@ import { AdminHeader, formatDate, useToast } from '../../components/ui'
 import { uploadMatchPhoto } from '../../lib/photos'
 
 type AttP = Attendance & { players: Pick<Player, 'name' | 'is_goalkeeper' | 'is_guest'> }
+type Slot = { team: Team; played: boolean }
+const TEAM_NAME: Record<Team, string> = { preto: 'Azul', branco: 'Branco' }
 
 export default function Sumula() {
   const [match, setMatch] = useState<Match | null | undefined>(undefined)
   const [recent, setRecent] = useState<Match[]>([])
   const [att, setAtt] = useState<AttP[]>([])
-  const [played, setPlayed] = useState<Record<string, boolean>>({})
+  // Escalação editável: quem está em cada time e se jogou. Só grava no "Salvar".
+  const [lineup, setLineup] = useState<Record<string, Slot>>({})
+  const [people, setPeople] = useState<Player[]>([])
+  const [addId, setAddId] = useState('')
+  const [addTeam, setAddTeam] = useState<Team>('preto')
+  const [guestName, setGuestName] = useState('')
   const [score, setScore] = useState({ preto: 0, branco: 0 })
   const [settings, setSettings] = useState<Settings | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,15 +32,18 @@ export default function Sumula() {
     const { data } = await supabase.from('attendances').select('*, players(name,is_goalkeeper,is_guest)').eq('match_id', m.id).not('team', 'is', null)
     const rows = (data as AttP[]) ?? []
     setAtt(rows)
-    setPlayed(Object.fromEntries(rows.map((a) => [a.player_id, a.played])))
+    setLineup(Object.fromEntries(rows.map((a) => [a.player_id, { team: a.team as Team, played: a.played }])))
+    setAddId(''); setGuestName('')
   }, [])
 
   const load = useCallback(async (keepId?: string) => {
-    const [{ data: m }, { data: r }, { data: s }] = await Promise.all([
+    const [{ data: m }, { data: r }, { data: s }, { data: ps }] = await Promise.all([
       supabase.from('matches').select('*').eq('status', 'times_postados').order('date', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('matches').select('*').eq('status', 'encerrada').order('date', { ascending: false }).limit(3),
       supabase.from('club_settings').select(SETTINGS_COLS).maybeSingle(),
+      supabase.from('players').select('*').neq('approved', false).order('name'),
     ])
+    setPeople((ps as Player[]) ?? [])
     setRecent((r as Match[]) ?? [])
     setSettings(s as Settings)
     if (keepId) {
@@ -58,14 +68,52 @@ export default function Sumula() {
     setBusy(false)
   }
 
+  const byId = (id: string) => people.find((p) => p.id === id)
+  const nameOf = (id: string) => byId(id)?.name ?? att.find((a) => a.player_id === id)?.players.name ?? '?'
+  const setSlot = (id: string, patch: Partial<Slot>) => setLineup({ ...lineup, [id]: { ...lineup[id], ...patch } })
+  function removeFromLineup(id: string) { const next = { ...lineup }; delete next[id]; setLineup(next) }
+  function addToLineup(id: string) {
+    if (!id) return
+    setLineup({ ...lineup, [id]: { team: addTeam, played: true } })
+    setAddId('')
+  }
+  async function addGuest() {
+    if (!guestName.trim()) return toast('Digite o nome do convidado.')
+    setBusy(true)
+    const { data, error } = await supabase.from('players')
+      .insert({ name: guestName.trim(), is_guest: true, is_goalkeeper: false }).select('*').single()
+    setBusy(false)
+    if (error) return toast(errorText(error))
+    const p = data as Player
+    setPeople([...people, p])
+    setLineup({ ...lineup, [p.id]: { team: addTeam, played: true } })
+    setGuestName('')
+    toast(`${p.name} entrou no time ${TEAM_NAME[addTeam]}`)
+  }
+
   async function save() {
     if (!match) return
+    const counts = { preto: 0, branco: 0 }
+    Object.values(lineup).forEach((x) => { counts[x.team]++ })
+    if (!counts.preto || !counts.branco) return toast('Cada time precisa de pelo menos um jogador.')
     setBusy(true)
-    for (const a of att) {
-      if (a.played !== played[a.player_id]) {
-        const { error } = await supabase.from('attendances').update({ played: played[a.player_id] }).eq('match_id', match.id).eq('player_id', a.player_id)
-        if (error) { setBusy(false); return toast(errorText(error)) }
+    const before = Object.fromEntries(att.map((a) => [a.player_id, a]))
+    const ids = new Set([...Object.keys(before), ...Object.keys(lineup)])
+    for (const id of ids) {
+      const was = before[id], now = lineup[id]
+      let error = null
+      if (now && !was) {
+        // entrou na escalação depois (não tinha confirmado ou estava fora dos times)
+        ;({ error } = await supabase.from('attendances').upsert(
+          { match_id: match.id, player_id: id, rsvp: 'vou', team: now.team, played: now.played, is_reserve: false },
+          { onConflict: 'match_id,player_id' }))
+      } else if (!now && was) {
+        // saiu: não jogou, não leva ponto
+        ;({ error } = await supabase.from('attendances').update({ team: null, played: false }).eq('match_id', match.id).eq('player_id', id))
+      } else if (now && was && (now.team !== was.team || now.played !== was.played)) {
+        ;({ error } = await supabase.from('attendances').update({ team: now.team, played: now.played }).eq('match_id', match.id).eq('player_id', id))
       }
+      if (error) { setBusy(false); return toast(errorText(error)) }
     }
     const { error } = await supabase.from('matches').update({ score_preto: score.preto, score_branco: score.branco, status: 'encerrada' }).eq('id', match.id)
     setBusy(false)
@@ -119,18 +167,51 @@ export default function Sumula() {
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: 'var(--gold-text)' }}>+{pts(t)} cada</span>
               </div>
             ))}
-            <p className="caption muted" style={{ margin: 0 }}>Quem não jogou não leva ponto. O ponto do MVP entra quando a votação fechar, 24h depois do jogo.</p>
+            <p className="caption muted" style={{ margin: 0 }}>Quem não jogou não leva ponto. O ponto do MVP entra quando a votação fechar, 24h depois do jogo. Pode mexer na escalação aqui embaixo antes e depois de lançar.</p>
           </section>
 
-          <section className="card stack" style={{ gap: 4 }}>
-            <h2 className="h-title" style={{ fontSize: 18, marginBottom: 6 }}>Quem jogou</h2>
-            {att.map((a) => (
-              <label key={a.player_id} className="row" style={{ gap: 12, minHeight: 40 }}>
-                <input type="checkbox" checked={!!played[a.player_id]} onChange={(e) => setPlayed({ ...played, [a.player_id]: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--gold)' }} />
-                <span style={{ flex: 1 }}>{a.players.name}{a.players.is_goalkeeper ? ' · GOL' : ''}{a.players.is_guest ? <span className="caption muted"> · convidado, sem pontos</span> : null}</span>
-                <span className="caption muted">{a.team === 'preto' ? 'Preto' : 'Branco'}</span>
-              </label>
-            ))}
+          {(['preto', 'branco'] as Team[]).map((t) => {
+            const ids = Object.keys(lineup).filter((id) => lineup[id].team === t).sort((x, y) => nameOf(x).localeCompare(nameOf(y)))
+            const other: Team = t === 'preto' ? 'branco' : 'preto'
+            return (
+              <section key={t} className="card stack" style={{ gap: 4 }}>
+                <div className="between" style={{ marginBottom: 6 }}>
+                  <h2 className="h-title" style={{ fontSize: 18 }}>Time {TEAM_NAME[t]}</h2>
+                  <span className="caption muted">{ids.length} {ids.length === 1 ? 'jogador' : 'jogadores'}</span>
+                </div>
+                {ids.length === 0 && <p className="small muted" style={{ margin: 0 }}>Ninguém neste time.</p>}
+                {ids.map((id) => {
+                  const p = byId(id)
+                  return (
+                    <div key={id} className="row" style={{ gap: 10, minHeight: 44 }}>
+                      <input type="checkbox" aria-label={`${nameOf(id)} jogou`} checked={lineup[id].played} onChange={(e) => setSlot(id, { played: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--gold)' }} />
+                      <span style={{ flex: 1, opacity: lineup[id].played ? 1 : 0.5 }}>{nameOf(id)}{p?.is_goalkeeper ? ' · GOL' : ''}{p?.is_guest ? <span className="caption muted"> · convidado</span> : null}</span>
+                      <button className="btn ghost sm" style={{ height: 32, padding: '0 10px' }} onClick={() => setSlot(id, { team: other })} aria-label={`Passar ${nameOf(id)} pro time ${TEAM_NAME[other]}`}>→ {TEAM_NAME[other]}</button>
+                      <button className="btn ghost sm" style={{ height: 32, width: 32, padding: 0, fontSize: 16 }} onClick={() => removeFromLineup(id)} aria-label={`Tirar ${nameOf(id)} da súmula`}>×</button>
+                    </div>
+                  )
+                })}
+              </section>
+            )
+          })}
+
+          <section className="card stack" style={{ gap: 10 }}>
+            <h2 className="h-title" style={{ fontSize: 18 }}>Adicionar quem jogou</h2>
+            <div className="row" role="radiogroup" aria-label="Time de quem vai entrar" style={{ gap: 6 }}>
+              {(['preto', 'branco'] as Team[]).map((t) => <button key={t} role="radio" aria-checked={addTeam === t} className={`chip ${addTeam === t ? 'on' : ''}`} onClick={() => setAddTeam(t)}>Time {TEAM_NAME[t]}</button>)}
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <select className="input" aria-label="Jogador" value={addId} onChange={(e) => setAddId(e.target.value)} style={{ flex: 1 }}>
+                <option value="">Escolha da lista…</option>
+                {people.filter((p) => !lineup[p.id]).map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_guest ? ' (convidado)' : ''}</option>)}
+              </select>
+              <button className="btn blue sm" disabled={!addId} onClick={() => addToLineup(addId)}>Adicionar</button>
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <input className="input" placeholder="Ou um convidado novo" aria-label="Nome do convidado novo" value={guestName} onChange={(e) => setGuestName(e.target.value)} style={{ flex: 1 }} />
+              <button className="btn ghost sm" disabled={busy || !guestName.trim()} onClick={addGuest}>Criar</button>
+            </div>
+            <p className="caption muted" style={{ margin: 0 }}>Tirou alguém por engano? É só adicionar de novo. Nada muda até você salvar. Convidado joga mas não leva ponto.</p>
           </section>
 
           <button className="btn gold block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : match.status === 'encerrada' ? 'Salvar correção' : 'Lançar no ranking'}</button>

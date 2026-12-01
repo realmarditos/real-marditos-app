@@ -461,14 +461,19 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
   const endISO = firstHalf ? `${y}-06-30` : `${y}-12-31`
   const [open, setOpen] = useState<number | null>(null)
   const [monthly, setMonthly] = useState<number | null>(null)
+  const [ahead, setAhead] = useState(0) // mensalidades de meses futuros já lançadas (ex.: quem pagou adiantado)
   const [games, setGames] = useState(() => thursdaysUntil(endISO))
 
   useEffect(() => {
     Promise.all([
       supabase.from('dues').select('amount,status,month').neq('status', 'pago'),
       supabase.from('players').select('*').neq('approved', false),
-    ]).then(([{ data: d }, { data: p }]) => {
-      setOpen(((d as Due[]) ?? []).reduce((t, x) => t + Number(x.amount), 0))
+      supabase.from('dues').select('amount,month').gt('month', `${y}-${String(now.getMonth() + 1).padStart(2, '0')}-01`).lte('month', endISO),
+    ]).then(([{ data: d }, { data: p }, { data: f }]) => {
+      // só o que está vencido ou é do mês atual; meses futuros entram pela conta de baixo
+      const curMonth = `${y}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+      setOpen(((d as Due[]) ?? []).filter((x) => x.month <= curMonth).reduce((t, x) => t + Number(x.amount), 0))
+      setAhead(((f as Due[]) ?? []).reduce((t, x) => t + Number(x.amount), 0))
       const ps = ((p as Player[]) ?? []).filter((x) => !x.is_guest)
       setMonthly(ps.reduce((t, x) => t + Number(x.status === 'afastado' ? settings.fee_away : x.is_goalkeeper ? settings.fee_goalkeeper : settings.fee_line), 0))
     })
@@ -477,7 +482,9 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
   // Meses que ainda vão abrir mensalidade até o fim do semestre (o mês atual já está em "a receber")
   const lastMonth = firstHalf ? 6 : 12
   const futureMonths = Math.max(0, lastMonth - (now.getMonth() + 1))
-  const toReceive = (open ?? 0) + futureMonths * (monthly ?? 0)
+  // Meses futuros: mensalidade cheia de todo mundo, menos o que já foi lançado adiantado
+  const future = Math.max(0, futureMonths * (monthly ?? 0) - ahead)
+  const toReceive = (open ?? 0) + future
   const court = games * Number(settings.court_fee)
   const final = Number(balance.balance) + toReceive - court
   const Line = ({ label, value, sign, strong }: { label: string; value: number; sign?: '+' | '−'; strong?: boolean }) => (
@@ -494,7 +501,8 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
       </div>
       <Line label="Saldo agora" value={Number(balance.balance)} />
       <Line label="Mensalidades em aberto" value={open ?? 0} sign="+" />
-      {futureMonths > 0 && <Line label={`Mensalidades de ${futureMonths} ${futureMonths === 1 ? 'mês' : 'meses'} a abrir (${brl(monthly ?? 0)}/mês)`} value={futureMonths * (monthly ?? 0)} sign="+" />}
+      {futureMonths > 0 && <Line label={`Mensalidades de ${futureMonths} ${futureMonths === 1 ? 'mês' : 'meses'} a abrir (${brl(monthly ?? 0)}/mês)`} value={future} sign="+" />}
+      {futureMonths > 0 && ahead > 0 && <p className="caption muted" style={{ margin: 0 }}>Já desconta {brl(ahead)} de quem pagou adiantado.</p>}
       <Line label={`Quadra: ${games} ${games === 1 ? 'jogo' : 'jogos'} × ${brl(settings.court_fee)}`} value={court} sign="−" />
       <div style={{ height: 1, background: 'var(--border)' }} />
       <div className="between" style={{ alignItems: 'baseline' }}>
