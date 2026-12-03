@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toCanvas } from 'html-to-image'
+import { Icon } from './ui'
 
 const isIOS = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
@@ -84,11 +85,43 @@ export async function renderArt(node: HTMLElement, pixelRatio = 3): Promise<stri
   }
 }
 
+function dataUrlToFile(data: string, name: string): File {
+  const [head, b64] = data.split(',')
+  const mime = /data:([^;]+)/.exec(head)?.[1] ?? 'image/png'
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new File([bytes], name, { type: mime })
+}
+
 /**
- * Folha com a prévia de uma arte e o botão de mandar no WhatsApp (menu de compartilhar do celular).
- * A prévia aparece reduzida para caber inteira na tela; a imagem gerada sai no tamanho real.
- * Sem suporte a compartilhar arquivo, mostra a imagem para salvar.
+ * Imagem pronta: mostra a arte e um botão que manda direto pro WhatsApp.
+ * O compartilhamento acontece no próprio toque (o celular bloqueia se tiver espera antes).
+ * Se o aparelho não deixar, sobra salvar a imagem ou abrir o WhatsApp com o texto.
  */
+export function ImageReady({ img, fileName, title, text, onClose }: { img: string; fileName: string; title: string; text?: string; onClose: () => void }) {
+  const [file] = useState(() => dataUrlToFile(img, `${fileName}.png`))
+  const [fallback, setFallback] = useState(false)
+  const canShare = typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] })
+  async function send() {
+    if (!canShare) { setFallback(true); return }
+    try { await navigator.share({ files: [file], title, text }) }
+    catch (e) { if ((e as DOMException)?.name !== 'AbortError') setFallback(true) }
+  }
+  return (
+    <div className="stack" style={{ alignItems: 'center', gap: 12, width: '100%' }}>
+      <img src={img} alt={title} style={{ width: 260, maxWidth: '100%', borderRadius: 8 }} />
+      <button className="btn gold block" onClick={send}><Icon name="whatsapp" size={20} />Mandar no WhatsApp</button>
+      {fallback && <p className="small" style={{ margin: 0, textAlign: 'center', color: 'var(--gold-text)' }}>Aqui não deu pra abrir direto. Segura a imagem e escolhe "Compartilhar", ou baixa e manda no grupo.</p>}
+      <div className="row" style={{ gap: 8, width: '100%' }}>
+        <a href={img} download={`${fileName}.png`} className="btn ghost sm" style={{ flex: 1, textDecoration: 'none' }}>Baixar imagem</a>
+        {text && <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="btn ghost sm" style={{ flex: 1, textDecoration: 'none' }}>Só o texto</a>}
+      </div>
+      <button className="btn ghost block sm" onClick={onClose}>Fechar</button>
+    </div>
+  )
+}
+
 export default function ShareArt({ title, file, text, onClose, children }: {
   title: string; file: string; text?: string; onClose: () => void; children: ReactNode
 }) {
@@ -121,14 +154,6 @@ export default function ShareArt({ title, file, text, onClose, children }: {
     } catch { data = null }
     setBusy(false)
     if (!data) return
-    try {
-      const blob = await (await fetch(data)).blob()
-      const f = new File([blob], `${file}.png`, { type: 'image/png' })
-      if (navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title, text })
-        return
-      }
-    } catch { /* cancelou ou não suporta: mostra a imagem */ }
     setImg(data)
   }
 
@@ -137,11 +162,7 @@ export default function ShareArt({ title, file, text, onClose, children }: {
       <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ alignItems: 'center' }}>
         <h2 className="h-l" style={{ fontSize: 22, alignSelf: 'stretch' }}>{title}</h2>
         {img ? (
-          <>
-            <img src={img} alt={title} style={{ width: 260, maxWidth: '100%', borderRadius: 12 }} />
-            <p className="small" style={{ margin: 0, textAlign: 'center' }}>Segure a imagem para salvar ou compartilhar.</p>
-            <a href={img} download={`${file}.png`} className="btn ghost block sm">Baixar imagem</a>
-          </>
+          <ImageReady img={img} fileName={file} title={title} text={text} onClose={onClose} />
         ) : (
           <>
             {/* Caixa no tamanho reduzido; dentro, a arte em tamanho real com escala (a captura usa a arte sem escala) */}
@@ -150,10 +171,10 @@ export default function ShareArt({ title, file, text, onClose, children }: {
                 <div ref={ref} style={{ width: 'max-content' }}>{children}</div>
               </div>
             </div>
-            <button className="btn gold block" disabled={busy} onClick={share}>{busy ? 'Gerando imagem…' : 'Mandar no WhatsApp'}</button>
+            <button className="btn gold block" disabled={busy} onClick={share}>{busy ? 'Gerando imagem…' : 'Gerar imagem'}</button>
+            <button className="btn ghost block sm" onClick={onClose}>Fechar</button>
           </>
         )}
-        <button className="btn ghost block sm" onClick={onClose}>Fechar</button>
       </div>
     </div>
   )

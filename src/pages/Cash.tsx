@@ -3,10 +3,12 @@ import QRCode from 'qrcode'
 import { supabase, errorText } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { CashReport, Due, Player, Settings } from '../lib/types'
-import { SETTINGS_COLS, isLate, monthISO, monthName, shiftMonth, periodLabel } from '../lib/types'
+import { SETTINGS_COLS, canManageMoney, isAdminRole, isLate, monthISO, monthName, shiftMonth, periodLabel } from '../lib/types'
 import { pixPayload, brl } from '../lib/pix'
 import { uploadReceipt } from '../lib/photos'
 import { Avatar, Icon, useToast } from '../components/ui'
+import { DuesArt, DuesGrid, DuesLegend, useDuesBoard } from '../components/DuesBoard'
+import ShareArt from '../components/ShareArt'
 
 export function DueTag({ due, dueDay }: { due: Due; dueDay: number }) {
   if (due.status === 'pago') return <span className="tag ok">Pago</span>
@@ -26,6 +28,10 @@ export default function Cash() {
   const [names, setNames] = useState<Record<string, string>>({})
   const [debts, setDebts] = useState<{ player_id: string; name: string; avatar: Player['avatar']; months: number; total: number }[]>([])
   const { toast, toastNode } = useToast()
+  const [boardKey, setBoardKey] = useState(0)
+  const board = useDuesBoard(boardKey)
+  const [charging, setCharging] = useState(false)
+  const canCharge = canManageMoney(player?.role) || isAdminRole(player?.role)
 
   const load = useCallback(async () => {
     await supabase.rpc('ensure_month_dues', { p_month: monthISO() })
@@ -44,6 +50,7 @@ export default function Cash() {
     setPlayers(Object.fromEntries(((ps as Player[]) ?? []).map((p) => [p.id, p])))
     setReports((rp as CashReport[]) ?? [])
     setNames(Object.fromEntries(((ps as Player[]) ?? []).map((p) => [p.id, p.name])))
+    setBoardKey((k) => k + 1)
   }, [month, player])
   useEffect(() => { load() }, [load])
 
@@ -82,6 +89,19 @@ export default function Cash() {
         <h2 className="h-title">Prestação de contas</h2>
         {reports.length === 0 && <p className="small muted" style={{ margin: 0 }}>A diretoria publica o resumo do caixa de tempos em tempos. Quando sair, aparece aqui.</p>}
         {reports.map((r, i) => <ReportCard key={r.id} report={r} by={r.published_by ? names[r.published_by] : undefined} startOpen={i === 0} />)}
+      </section>
+
+      {/* Quadro de mensalidades: jogadores × meses (como a planilha) */}
+      <section className="card stack" style={{ gap: 10 }}>
+        <div className="between">
+          <h2 className="h-title">Quadro de mensalidades</h2>
+          <span className="caption muted">role pro lado →</span>
+        </div>
+        {board ? <DuesGrid board={board} me={player?.id} /> : <p className="small muted" style={{ margin: 0 }}>Carregando…</p>}
+        <DuesLegend />
+        {canCharge && board && board.rows.length > 0 && (
+          <button className="btn gold block" onClick={() => setCharging(true)}><Icon name="whatsapp" size={20} />Gerar imagem pra cobrar no grupo</button>
+        )}
       </section>
 
       {/* Quem está devendo (mensalidades vencidas) */}
@@ -124,6 +144,14 @@ export default function Cash() {
           )
         })}
       </section>
+      {charging && board && (
+        <ShareArt title="Cobrança da patota" file="mensalidades-marditos" onClose={() => setCharging(false)}
+          text={board.rows.some((r) => r.owed > 0)
+            ? `Mensalidades dos Marditos ⚽\n\nEm aberto:\n${board.rows.filter((r) => r.owed > 0).sort((a, b) => b.owed - a.owed).map((r) => `• ${r.name}: ${brl(r.owed)}`).join('\n')}${board.pixKey ? `\n\nPix: ${board.pixKey}` : ''}\nPagou? Avisa no app em "Já paguei".`
+            : 'Mensalidades dos Marditos: patota em dia! ⚽'}>
+          <DuesArt board={board} />
+        </ShareArt>
+      )}
       {toastNode}
     </main>
   )
