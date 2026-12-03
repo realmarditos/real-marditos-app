@@ -60,7 +60,7 @@ export function useDuesBoard(reloadKey = 0): Board | null {
 }
 
 const CELL: Record<CellState, { bg: string; fg: string; label: (a: number) => string }> = {
-  pago: { bg: 'rgba(76,195,138,.18)', fg: '#4CC38A', label: (a) => String(Math.round(a)) },
+  pago: { bg: 'rgba(76,195,138,.18)', fg: '#4CC38A', label: (a) => `R$ ${Math.round(a)}` },
   deve: { bg: 'rgba(229,72,77,.22)', fg: '#FF6B6F', label: () => 'DEVE' },
   aberto: { bg: 'rgba(243,148,37,.16)', fg: '#F39425', label: () => 'ABERTO' },
   aguardando: { bg: 'rgba(93,134,198,.25)', fg: '#9DBBE8', label: () => 'CONF.' },
@@ -70,7 +70,7 @@ const CELL: Record<CellState, { bg: string; fg: string; label: (a: number) => st
 /** Tabela no app: rola para o lado, com o nome fixo na esquerda. */
 export function DuesGrid({ board, me }: { board: Board; me?: string }) {
   if (!board.months.length) return <p className="small muted" style={{ margin: 0 }}>Nenhuma mensalidade registrada ainda.</p>
-  const cellW = 46
+  const cellW = 50
   return (
     <div style={{ overflowX: 'auto', margin: '0 -16px', padding: '0 16px' }}>
       <table style={{ borderCollapse: 'separate', borderSpacing: '0 3px', fontSize: 12, minWidth: '100%' }}>
@@ -88,7 +88,7 @@ export function DuesGrid({ board, me }: { board: Board; me?: string }) {
               </td>
               {r.cells.map((c, i) => (
                 <td key={i} style={{ padding: '0 2px' }}>
-                  <span style={{ display: 'block', textAlign: 'center', borderRadius: 6, padding: '5px 0', background: CELL[c.state].bg, color: CELL[c.state].fg, fontWeight: 700, fontSize: c.state === 'pago' ? 12 : 9, letterSpacing: c.state === 'pago' ? 0 : '.04em' }}>{CELL[c.state].label(c.amount)}</span>
+                  <span style={{ display: 'block', textAlign: 'center', borderRadius: 6, padding: '5px 0', background: CELL[c.state].bg, color: CELL[c.state].fg, fontWeight: 700, fontSize: c.state === 'pago' ? 11 : 9, letterSpacing: c.state === 'pago' ? 0 : '.04em' }}>{CELL[c.state].label(c.amount)}</span>
                 </td>
               ))}
             </tr>
@@ -146,7 +146,7 @@ export function DuesArt({ board }: { board: Board }) {
           <div key={r.id} style={{ display: 'flex', gap: 2, alignItems: 'center', padding: '2px 0', background: i % 2 ? 'transparent' : 'rgba(255,255,255,.03)' }}>
             <span style={{ width: nameW, fontSize: 11, fontWeight: 600, color: r.owed ? RED : INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingLeft: 4, boxSizing: 'border-box' }}>{r.name}</span>
             {r.cells.map((c, j) => (
-              <span key={j} style={{ width: cellW, textAlign: 'center', borderRadius: 4, padding: '3px 0', fontSize: c.state === 'pago' ? 10 : 8, fontWeight: 700, background: CELL[c.state].bg, color: CELL[c.state].fg }}>{CELL[c.state].label(c.amount)}</span>
+              <span key={j} style={{ width: cellW, textAlign: 'center', borderRadius: 4, padding: '3px 0', fontSize: c.state === 'pago' ? 9.5 : 8, whiteSpace: 'nowrap', fontWeight: 700, background: CELL[c.state].bg, color: CELL[c.state].fg }}>{CELL[c.state].label(c.amount)}</span>
             ))}
           </div>
         ))}
@@ -174,7 +174,7 @@ export function DuesArt({ board }: { board: Board }) {
         </div>
       )}
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', padding: '10px 0 4px', fontSize: 9, color: MUTED }}>
-        <span><b style={{ color: '#4CC38A' }}>50</b> pago</span><span><b style={{ color: RED }}>DEVE</b> atrasado</span><span><b style={{ color: GOLD }}>ABERTO</b> no prazo</span><span>— isento</span>
+        <span><b style={{ color: '#4CC38A' }}>R$</b> pago</span><span><b style={{ color: RED }}>DEVE</b> atrasado</span><span><b style={{ color: GOLD }}>ABERTO</b> no prazo</span><span>— isento</span>
       </div>
       <p style={{ margin: 0, padding: '6px 0 14px', textAlign: 'center', fontFamily: SUPPORT, fontSize: 9, letterSpacing: '.14em', color: MUTED }}>PAGOU? AVISA NO APP EM "JÁ PAGUEI"</p>
     </div>
