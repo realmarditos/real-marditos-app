@@ -7,13 +7,14 @@ import { brl } from '../../lib/pix'
 import { receiptUrl } from '../../lib/photos'
 import { AdminHeader, Avatar, Icon, todayISO, useToast } from '../../components/ui'
 import { DueTag, ReportCard } from '../Cash'
+import QuintasTab, { thursdays } from './Quintas'
 
-type Tab = 'atual' | 'mensalidades' | 'lancamentos' | 'prestacao' | 'config'
+type Tab = 'atual' | 'quintas' | 'mensalidades' | 'lancamentos' | 'prestacao' | 'config'
 
 export default function CashAdmin() {
   const { player: me } = useAuth()
   const ro = !canManageMoney(me?.role) // organizador: só vê
-  const tabs: Tab[] = ['atual', 'mensalidades', 'lancamentos', 'prestacao', ...(canEditSettings(me?.role) ? ['config' as Tab] : [])]
+  const tabs: Tab[] = ['atual', 'quintas', 'mensalidades', 'lancamentos', 'prestacao', ...(canEditSettings(me?.role) ? ['config' as Tab] : [])]
   const [tab, setTab] = useState<Tab>('atual')
   const [settings, setSettings] = useState<Settings | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
@@ -35,7 +36,7 @@ export default function CashAdmin() {
       <div className="row" role="tablist" style={{ overflowX: 'auto', paddingBottom: 2 }}>
         {tabs.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? 'on' : ''}`} style={{ flex: '0 0 auto' }} onClick={() => setTab(t)}>
-            {t === 'atual' ? 'Caixa atual' : t === 'mensalidades' ? 'Mensalidades' : t === 'lancamentos' ? 'Lançamentos' : t === 'prestacao' ? 'Prestação' : 'Configurar'}
+            {t === 'atual' ? 'Caixa atual' : t === 'quintas' ? 'Quintas' : t === 'mensalidades' ? 'Mensalidades' : t === 'lancamentos' ? 'Lançamentos' : t === 'prestacao' ? 'Prestação' : 'Configurar'}
           </button>
         ))}
       </div>
@@ -43,6 +44,7 @@ export default function CashAdmin() {
         {ro ? 'Você vê o caixa, mas quem edita são o presidente e o tesoureiro.' : 'Saldo e lançamentos ficam só com a diretoria. A galera vê a prestação de contas que você publicar.'}
       </p>
       {tab === 'atual' && settings && balance && <CurrentTab settings={settings} balance={balance} />}
+      {tab === 'quintas' && settings && <QuintasTab settings={settings} ro={ro} onChange={loadTop} toast={toast} />}
       {tab === 'mensalidades' && settings && <DuesTab settings={settings} toast={toast} onChange={loadTop} ro={ro} />}
       {tab === 'lancamentos' && <MovesTab toast={toast} onChange={loadTop} ro={ro} />}
       {tab === 'prestacao' && <ReportTab toast={toast} settings={settings} balance={balance} ro={ro} />}
@@ -444,15 +446,6 @@ function CurrentTab({ settings, balance }: { settings: Settings; balance: Balanc
   )
 }
 
-/** Quintas-feiras de amanhã até a data final (inclusive). */
-function thursdaysUntil(endISO: string) {
-  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 1)
-  const end = new Date(endISO + 'T12:00')
-  let n = 0
-  while (d <= end) { if (d.getDay() === 4) n++; d.setDate(d.getDate() + 1) }
-  return n
-}
-
 /** Previsão até o fim do semestre: saldo + o que falta receber − quadra. */
 function Forecast({ settings, balance }: { settings: Settings; balance: Balance }) {
   const now = new Date()
@@ -462,14 +455,17 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
   const [open, setOpen] = useState<number | null>(null)
   const [monthly, setMonthly] = useState<number | null>(null)
   const [ahead, setAhead] = useState(0) // mensalidades de meses futuros já lançadas (ex.: quem pagou adiantado)
-  const [games, setGames] = useState(() => thursdaysUntil(endISO))
+  const [marked, setMarked] = useState<{ n: number; total: number }>({ n: 0, total: 0 })
 
   useEffect(() => {
     Promise.all([
       supabase.from('dues').select('amount,status,month').neq('status', 'pago'),
       supabase.from('players').select('*').neq('approved', false),
+      supabase.from('cash_moves').select('amount,date').eq('category', 'Quadra').eq('kind', 'saida').gt('date', todayISO()).lte('date', endISO),
       supabase.from('dues').select('amount,month').gt('month', `${y}-${String(now.getMonth() + 1).padStart(2, '0')}-01`).lte('month', endISO),
-    ]).then(([{ data: d }, { data: p }, { data: f }]) => {
+    ]).then(([{ data: d }, { data: p }, { data: q }, { data: f }]) => {
+      const qs = (q as { amount: number; date: string }[]) ?? []
+      setMarked({ n: new Set(qs.filter((x) => thursdays(x.date, x.date).length).map((x) => x.date)).size, total: qs.reduce((t, x) => t + Number(x.amount), 0) })
       // só o que está vencido ou é do mês atual; meses futuros entram pela conta de baixo
       const curMonth = `${y}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
       setOpen(((d as Due[]) ?? []).filter((x) => x.month <= curMonth).reduce((t, x) => t + Number(x.amount), 0))
@@ -485,8 +481,7 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
   // Meses futuros: mensalidade cheia de todo mundo, menos o que já foi lançado adiantado
   const future = Math.max(0, futureMonths * (monthly ?? 0) - ahead)
   const toReceive = (open ?? 0) + future
-  const court = games * Number(settings.court_fee)
-  const final = Number(balance.balance) + toReceive - court
+  const final = Number(balance.balance) + toReceive
   const Line = ({ label, value, sign, strong }: { label: string; value: number; sign?: '+' | '−'; strong?: boolean }) => (
     <div className="between small" style={{ fontWeight: strong ? 700 : 400 }}>
       <span className={strong ? '' : 'muted'}>{label}</span>
@@ -503,20 +498,13 @@ function Forecast({ settings, balance }: { settings: Settings; balance: Balance 
       <Line label="Mensalidades em aberto" value={open ?? 0} sign="+" />
       {futureMonths > 0 && <Line label={`Mensalidades de ${futureMonths} ${futureMonths === 1 ? 'mês' : 'meses'} a abrir (${brl(monthly ?? 0)}/mês)`} value={future} sign="+" />}
       {futureMonths > 0 && ahead > 0 && <p className="caption muted" style={{ margin: 0 }}>Já desconta {brl(ahead)} de quem pagou adiantado.</p>}
-      <Line label={`Quadra: ${games} ${games === 1 ? 'jogo' : 'jogos'} × ${brl(settings.court_fee)}`} value={court} sign="−" />
+      <div className="between small"><span className="muted">Quadra: {marked.n} {marked.n === 1 ? 'quinta marcada' : 'quintas marcadas'} até lá</span><span className="muted">{marked.total ? `−${brl(marked.total)} (já no saldo)` : '—'}</span></div>
       <div style={{ height: 1, background: 'var(--border)' }} />
       <div className="between" style={{ alignItems: 'baseline' }}>
         <span style={{ fontWeight: 700 }}>Saldo previsto</span>
         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 26, color: final < 0 ? 'var(--danger)' : 'var(--gold-text)' }}>{brl(final)}</span>
       </div>
-      <div className="between" style={{ gap: 8 }}>
-        <span className="caption muted" style={{ flex: 1 }}>Jogos até lá. Tire as quintas que não vai ter jogo (feriado, fim de ano).</span>
-        <div className="row" style={{ gap: 6 }}>
-          <button className="btn ghost sm" aria-label="Menos um jogo" style={{ width: 36, height: 36, padding: 0, borderRadius: 999 }} onClick={() => setGames(Math.max(0, games - 1))}>−</button>
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, minWidth: 24, textAlign: 'center' }}>{games}</span>
-          <button className="btn ghost sm" aria-label="Mais um jogo" style={{ width: 36, height: 36, padding: 0, borderRadius: 999 }} onClick={() => setGames(games + 1)}>+</button>
-        </div>
-      </div>
+      <p className="caption muted" style={{ margin: 0 }}>A quadra entra pelas quintas que você marcar na aba Quintas (sem chute: férias e feriados não contam).</p>
       <p className="caption muted" style={{ margin: 0 }}>Conta como se todo mundo pagasse. Se alguém atrasar, o saldo real fica abaixo disso.</p>
     </section>
   )
